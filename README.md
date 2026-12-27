@@ -1,0 +1,41 @@
+# MLBB Rank Overlay
+
+Overlay rank Mobile Legends untuk live streaming + kontrol lewat browser + auto-fetch rank, WIN/LOSE, winrate.
+
+## Cara pakai (temanmu)
+
+1. Install **Node.js LTS** sekali saja: https://nodejs.org (pilih LTS, klik Next sampai selesai).
+2. Ekstrak folder ini di mana saja.
+3. Klik dua kali:
+   - Windows: `start.bat`
+   - macOS: `start.command`
+   - Linux: `start.sh`
+   Browser akan terbuka otomatis ke halaman **Control**.
+4. Di halaman Control:
+   - Isi **Role ID** dan **Zone ID** (lihat di profil MLBB: `12345678 (2201)`).
+   - Klik **Mulai auto-fetch**. Rank, bintang, WIN/LOSE, winrate akan update sendiri tiap match ranked selesai.
+   - Kamu bisa menutup halaman Control; server tetap jalan selama jendela hitam/terminal dibuka (jangan ditutup).
+5. Di Streamlabs Desktop / OBS:
+   - Add Source → **Browser Source**
+   - URL: `http://localhost:8090/`
+   - Width `800`, Height `340`
+   - Taruh di atas Game Capture.
+
+## Kontrol dari HP
+
+Alamat ditampilkan di jendela terminal saat start, contoh: `http://192.168.1.12:8090/control`.
+Buka di browser HP (Wi-Fi sama), lalu "Add to Home screen".
+
+## Tombol manual
+
+- **+1 WIN / +1 LOSE** dengan pilihan medali (Bronze/Silver/Gold/MVP) — mengikuti aturan bintang MLBB (double star, star protection, promosi/demosi).
+- **Simpan** — set rank/bintang/WIN/LOSE manual.
+- **Cek sekarang** — fetch profil sekarang juga.
+
+## Catatan
+
+- Auto-fetch memakai protokol game Moonton (guest login, tanpa akun) lewat `stak.mjs`. Ini bukan API resmi.
+- Hanya match **ranked** yang dihitung untuk WIN/LOSE otomatis.
+- Interval minimal 30 detik.
+- Port bisa diganti: `PORT=9000 node server.js`.
+- Animasi bisa dites di `http://localhost:8090/test.html`.

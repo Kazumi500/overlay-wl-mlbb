@@ -159,9 +159,12 @@ function fill(d) {
   updatePreview();
   const mythic = isMythic($('rank').value);
   const cap = mythic ? 1500 : (POINT_CAP[$('rank').value] || 0);
-  $('meters').textContent = mythic
+  const tot = Number(d.win || 0) + Number(d.lose || 0);
+  const wr = tot > 0 ? ((Number(d.win || 0) / tot) * 100).toFixed(1) + '%' : '0%';
+  $('meters').textContent = (mythic
     ? 'Star-raising: nonaktif di Mythic · Star-protection ' + (d.spPoints || 0) + '/1500'
-    : 'Star-raising ' + (d.srPoints || 0) + '/' + cap + ' · Star-protection ' + (d.spPoints || 0) + '/' + cap;
+    : 'Star-raising ' + (d.srPoints || 0) + '/' + cap + ' · Star-protection ' + (d.spPoints || 0) + '/' + cap)
+    + ' · Winrate ' + wr;
 }
 
 function status(msg, err) {
@@ -225,7 +228,15 @@ function fillTracker(t, syncForm) {
   let txt = t.enabled ? 'Auto-fetch AKTIF tiap ' + (t.intervalSec || 60) + ' dtk' : 'Auto-fetch mati';
   if (t.lastFetch) txt += ' \u00b7 terakhir ' + new Date(t.lastFetch).toLocaleTimeString();
   if (t.lastError) txt += ' \u00b7 error: ' + t.lastError;
-  else if (t.lastResult) txt += ' \u00b7 ' + (t.lastResult.name ? t.lastResult.name + ': ' : '') + t.lastResult.label;
+  else if (t.lastResult) {
+    txt += ' \u00b7 ' + (t.lastResult.name ? t.lastResult.name + ': ' : '') + t.lastResult.label;
+    if (t.lastResult.added && (t.lastResult.added.win || t.lastResult.added.lose)) {
+      txt += ' (+' + t.lastResult.added.win + 'W/+' + t.lastResult.added.lose + 'L)';
+    }
+    if (t.lastResult.ranked) {
+      txt += ' \u00b7 Ranked career ' + t.lastResult.ranked.winRate + '% (' + t.lastResult.ranked.wins + 'W/' + t.lastResult.ranked.losses + 'L)';
+    }
+  }
   $('trStatus').textContent = txt;
   if (t.lastFetch && trackerSeenFetch !== null && t.lastFetch !== trackerSeenFetch) load();
   if (t.lastFetch) trackerSeenFetch = t.lastFetch;

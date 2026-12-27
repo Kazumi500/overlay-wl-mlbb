@@ -57,9 +57,9 @@
   .star { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
   .cur { font-size: 92px; font-weight: 900; line-height: 1; letter-spacing: -1px; display: inline-block; transform-origin: left center; }
   .wl { display: flex; align-items: center; margin-top: 16px; white-space: nowrap; }
-  .wl b { font-size: 27px; font-weight: 800; color: #f2cf4a; letter-spacing: .5px; }
-  .wl span.num { font-size: 46px; font-weight: 900; margin-left: 12px; line-height: 1; display: inline-block; transform-origin: left center; }
-  .div { width: 3px; height: 38px; background: #8f8f8f; margin: 0 22px; border-radius: 2px; }
+  .wl b { font-size: 21px; font-weight: 800; color: #f2cf4a; letter-spacing: .5px; }
+  .wl span.num { font-size: 34px; font-weight: 900; margin-left: 8px; line-height: 1; display: inline-block; transform-origin: left center; }
+  .div { width: 3px; height: 30px; background: #8f8f8f; margin: 0 11px; border-radius: 2px; }
 
   @keyframes bump {
     0% { transform: scale(1); }
@@ -113,7 +113,7 @@
     100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
   }
   .ru-emblem {
-    width: 186px; height: 186px; object-fit: contain; position: relative;
+    width: 140px; height: 140px; object-fit: contain; position: relative;
     filter: drop-shadow(0 0 34px rgba(255,215,80,.95)) drop-shadow(0 8px 12px rgba(0,0,0,.7));
     animation: ruEmblem 1.15s cubic-bezier(.2,.8,.25,1.12) both;
   }
@@ -124,20 +124,20 @@
     100% { opacity: 1; transform: scale(1) rotate(0); }
   }
   .ru-kicker {
-    position: relative; margin-top: 2px;
-    font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: 9px; padding-left: 9px;
+    position: relative; margin-top: 0;
+    font-size: 30px; font-weight: 900; font-style: italic; letter-spacing: 8px; padding-left: 8px;
     background: linear-gradient(180deg, #fff7c9 0%, #ffd84d 50%, #b07a10 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 0 12px rgba(255,210,70,.8));
     animation: ruText .5s ease-out .42s both;
   }
   .ru-name {
-    position: relative; font-size: 25px; font-weight: 800; color: #fff; letter-spacing: 1px;
+    position: relative; font-size: 22px; font-weight: 800; color: #fff; letter-spacing: 1px;
     text-shadow: 0 0 14px rgba(255,215,80,.6);
     animation: ruText .5s ease-out .6s both;
   }
   .ru-bonus {
-    position: relative; margin-top: 2px; font-size: 20px; font-weight: 900; color: #ffd84d; letter-spacing: 2px;
+    position: relative; margin-top: 0; font-size: 17px; font-weight: 900; color: #ffd84d; letter-spacing: 2px;
     animation: ruText .4s ease-out .74s both;
   }
   @keyframes ruText {
@@ -190,6 +190,8 @@
         <b>WIN</b><span class="num" id="win"></span>
         <div class="div"></div>
         <b>LOSE</b><span class="num" id="lose"></span>
+        <div class="div"></div>
+        <b>WR</b><span class="num" id="wr"></span>
       </div>
     </div>
     <div class="fx" id="fx"></div>
@@ -211,11 +213,11 @@ const RANKS = {
 
 const DEFAULTS = {
   emblem: '',
-  rank: 'Mythical Immortal',
-  division: '',
-  stars: 105,
-  win: 196,
-  lose: 96
+  rank: 'Warrior',
+  division: 'III',
+  stars: 0,
+  win: 0,
+  lose: 0
 };
 
 const base = { ...DEFAULTS };
@@ -328,6 +330,12 @@ function render(c) {
     $('lose').textContent = c.lose;
     if (prev) pop($('lose'), 'bump');
   }
+  const total = Number(c.win) + Number(c.lose);
+  const wr = total > 0 ? ((Number(c.win) / total) * 100).toFixed(1) + '%' : '0%';
+  if ($('wr').textContent !== wr) {
+    $('wr').textContent = wr;
+    if (prev) pop($('wr'), 'bump');
+  }
   prev = { ...c };
   handleEvent(c);
 }
@@ -335,12 +343,33 @@ function render(c) {
 window.setRank = (patch) => render({ ...base, ...patch });
 render(base);
 
+// Hook untuk halaman tes animasi (test.html)
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'anim') return;
+  if (d.kind === 'rankup') {
+    playRankUp({ rank: d.rank || 'Mythical Glory', division: d.division || '', emblem: '', event: { bonus: !!d.bonus } });
+  } else if (d.kind === 'division') {
+    playToast('DIVISION UP \u00b7 ' + (d.to || 'Epic I'));
+  } else if (d.kind === 'double') {
+    playToast('DOUBLE STAR +2 \u2605', 'plus');
+  } else if (d.kind === 'protected') {
+    playToast('STAR PROTECTED', 'prot');
+  } else if (d.kind === 'bump') {
+    pop($('stars'), 'bump'); pop($('star'), 'pop');
+  } else if (d.kind === 'wl') {
+    pop($('win'), 'bump');
+    setTimeout(() => pop($('lose'), 'bump'), 350);
+  }
+});
+
 async function poll() {
   try {
     const r = await fetch('data.json?' + Date.now(), { cache: 'no-store' });
     if (r.ok) render({ ...base, ...(await r.json()) });
   } catch {}
 }
+poll();
 setInterval(poll, 2000);
 </script>
 </body>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes Animasi Overlay</title>
+<style>
+  body { margin: 0; padding: 24px; background: repeating-conic-gradient(#1c1c1c 0% 25%, #141414 0% 50%) 0 0 / 40px 40px; color: #eee; font-family: Arial, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 14px; color: #f2cf4a; }
+  iframe { width: 800px; height: 340px; border: 0; background: transparent; display: block; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; max-width: 800px; }
+  button { padding: 11px 16px; border-radius: 10px; border: 0; font-weight: 800; font-size: 14px; cursor: pointer; background: #2b2b2b; color: #fff; }
+  button:hover { filter: brightness(1.25); }
+  button.gold { background: #f2cf4a; color: #111; }
+  button.green { background: #1f7a3a; }
+  button.red { background: #8a2323; }
+  button.blue { background: #1f5f8a; }
+  .note { margin-top: 14px; font-size: 12px; color: #888; max-width: 800px; }
+</style>
+</head>
+<body>
+<h1>Tes Animasi Overlay</h1>
+<iframe id="ov" src="/" title="overlay"></iframe>
+<div class="btns">
+  <button class="gold" data-anim='{"kind":"rankup","rank":"Mythical Glory"}'>RANK UP (Mythical Glory)</button>
+  <button class="gold" data-anim='{"kind":"rankup","rank":"Mythical Immortal","bonus":true}'>RANK UP +2 (Immortal)</button>
+  <button class="gold" data-anim='{"kind":"rankup","rank":"Epic","division":"I"}'>RANK UP (Epic I)</button>
+  <button data-anim='{"kind":"division","to":"Epic II"}'>DIVISION UP</button>
+  <button data-anim='{"kind":"double"}'>DOUBLE STAR +2</button>
+  <button class="blue" data-anim='{"kind":"protected"}'>STAR PROTECTED</button>
+  <button class="green" data-anim='{"kind":"bump"}'>Bump bintang</button>
+  <button class="red" data-anim='{"kind":"wl"}'>Bump WIN/LOSE</button>
+  <button id="reload">Reload overlay</button>
+</div>
+<div class="note">Semua tombol hanya memutar animasi di iframe (postMessage), tidak mengubah data.json atau server.</div>
+<script>
+const ov = document.getElementById('ov');
+ov.addEventListener('load', () => {});
+for (const b of document.querySelectorAll('button[data-anim]')) {
+  b.addEventListener('click', () => {
+    ov.contentWindow.postMessage({ type: 'anim', ...JSON.parse(b.dataset.anim) }, '*');
+  });
+}
+document.getElementById('reload').addEventListener('click', () => {
+  ov.src = '/?t=' + Date.now();
+});
+</script>
+</body>
+</html>

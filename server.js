@@ -1,12 +1,27 @@
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 const root = __dirname;
-const dataFile = path.join(root, 'data.json');
-const trackerFile = path.join(root, 'tracker.json');
+
+// Mode aplikasi single-exe (Node SEA): aset tertanam di dalam exe
+let sea = null;
+try {
+  const m = require('node:sea');
+  if (typeof m.isSea === 'function' && m.isSea()) sea = m;
+} catch {}
+const isSea = !!sea;
+const dataDir = isSea ? path.dirname(process.execPath) : root;
+const dataFile = path.join(dataDir, 'data.json');
+const trackerFile = path.join(dataDir, 'tracker.json');
 const port = Number(process.env.PORT || 8090);
+
+function readAsset(name) {
+  if (isSea) return Buffer.from(sea.getRawAsset(name));
+  return fs.readFileSync(path.join(root, name));
+}
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
@@ -45,7 +60,16 @@ const label = s => s.division ? s.rank + ' ' + s.division : s.rank;
 
 function readData() {
   try { return JSON.parse(fs.readFileSync(dataFile, 'utf8')); }
-  catch { return {}; }
+  catch {
+    if (isSea) {
+      try {
+        const buf = readAsset('data.json');
+        fs.writeFileSync(dataFile, buf);
+        return JSON.parse(buf.toString('utf8'));
+      } catch { return {}; }
+    }
+    return {};
+  }
 }
 
 function normalize(d) {
@@ -190,7 +214,19 @@ function writeTracker(t) {
 
 let mlbbMod = null;
 async function loadMlbb() {
-  if (!mlbbMod) mlbbMod = await import(pathToFileURL(path.join(root, 'stak.mjs')).href);
+  if (!mlbbMod) {
+    if (isSea) {
+      const Module = require('module');
+      const file = path.join(os.tmpdir(), 'mlbb-rank-overlay-stak.cjs');
+      const mod = new Module(file);
+      mod.filename = file;
+      mod.paths = Module._nodeModulePaths(os.tmpdir());
+      mod._compile(readAsset('stak.cjs').toString('utf8'), file);
+      mlbbMod = mod.exports;
+    } else {
+      mlbbMod = await import(pathToFileURL(path.join(root, 'stak.mjs')).href);
+    }
+  }
   return mlbbMod;
 }
 
@@ -222,9 +258,11 @@ async function fetchRankNow() {
     if (!t.roleId || !t.zoneId) throw new Error('roleId/zoneId kosong');
     const m = await loadMlbb();
     const session = await m.guestLogin({ timeout: 12000 });
-    let profile;
-    try { profile = await m.gameProfile(session, t.roleId, t.zoneId); }
-    finally { m.closeSession(session); }
+    let profile, stats;
+    try {
+      profile = await m.gameProfile(session, t.roleId, t.zoneId);
+      try { stats = await m.gameStats(session, t.roleId, t.zoneId); } catch { stats = null; }
+    } finally { m.closeSession(session); }
     const r = profile && profile.rank;
     if (!r || !r.name || r.name === 'Unranked') throw new Error('rank tidak terbaca');
     const newRank = r.name;
@@ -256,10 +294,46 @@ async function fetchRankNow() {
       writeData(next);
     }
 
+    // Auto WIN/LOSE dari match ranked terbaru
     const tr = readTracker();
+    let state = normalize(readData());
+    let added = { win: 0, lose: 0 };
+    if (stats && Array.isArray(stats.matches)) {
+      const ranked = stats.matches
+        .filter(x => x && x.mode === 'ranked' && x.battleId && typeof x.won === 'boolean')
+        .sort((a, b) => (a.time || 0) - (b.time || 0));
+      if (!Array.isArray(tr.seenBattles)) {
+        tr.seenBattles = ranked.map(x => String(x.battleId));
+      } else {
+        const seen = new Set(tr.seenBattles.map(String));
+        const fresh = ranked.filter(x => !seen.has(String(x.battleId)));
+        for (const x of fresh) {
+          if (x.won) { state.win += 1; added.win += 1; }
+          else { state.lose += 1; added.lose += 1; }
+          tr.seenBattles.push(String(x.battleId));
+        }
+        if (tr.seenBattles.length > 60) tr.seenBattles = tr.seenBattles.slice(-60);
+        if (fresh.length) writeData(state);
+      }
+    }
+
+    const rankedMode = stats && stats.modes && stats.modes.ranked;
     tr.lastFetch = Date.now();
     tr.lastError = null;
-    tr.lastResult = { name: profile.name || '', rank: next.rank, division: next.division, stars: next.stars, label: label(next) };
+    tr.lastResult = {
+      name: profile.name || '',
+      rank: state.rank,
+      division: state.division,
+      stars: state.stars,
+      label: label(state),
+      added,
+      ranked: rankedMode ? {
+        matches: rankedMode.matches,
+        wins: rankedMode.wins,
+        losses: rankedMode.losses,
+        winRate: rankedMode.winRate
+      } : null
+    };
     writeTracker(tr);
   } catch (e) {
     const tr = readTracker();
@@ -327,7 +401,9 @@ http.createServer((req, res) => {
           enabled: b.enabled != null ? !!b.enabled : !!cur.enabled
         };
         if (next.enabled && (!next.roleId || !next.zoneId)) return sendJson(res, 400, { error: 'roleId dan zoneId wajib' });
-        writeTracker({ ...cur, ...next });
+        const merged = { ...cur, ...next };
+        if (merged.roleId !== cur.roleId || merged.zoneId !== cur.zoneId) delete merged.seenBattles;
+        writeTracker(merged);
         scheduleTracker();
         return sendJson(res, 200, readTracker());
       });
@@ -344,6 +420,18 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(url.pathname);
   if (p === '/') p = '/index.html';
   if (p === '/control') p = '/control.html';
+  if (isSea) {
+    const name = p.replace(/^\/+/, '');
+    if (!name || name.includes('..')) { res.writeHead(404); return res.end('not found'); }
+    let buf;
+    try { buf = Buffer.from(sea.getRawAsset(name)); } catch { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, {
+      'Content-Type': types[path.extname(name).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*'
+    });
+    return res.end(buf);
+  }
   const file = path.join(root, path.normalize(p));
   if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
@@ -356,6 +444,30 @@ http.createServer((req, res) => {
     res.end(buf);
   });
 }).listen(port, '0.0.0.0', () => {
-  console.log('http://localhost:' + port + '/control');
+  const open = process.argv.includes('--open') || isSea;
+  const ips = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const it of list || []) {
+      if (it && it.family === 'IPv4' && !it.internal) ips.push(it.address);
+    }
+  }
+  const base = 'http://localhost:' + port;
+  console.log('Overlay : ' + base + '/');
+  console.log('Control : ' + base + '/control');
+  for (const ip of ips) console.log('HP/LAN  : http://' + ip + ':' + port + '/control');
   scheduleTracker();
+  if (open) {
+    const { spawn } = require('child_process');
+    const u = base + '/control';
+    const [cmd, args] = process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', u]]
+      : process.platform === 'darwin'
+        ? ['open', [u]]
+        : ['xdg-open', [u]];
+    try {
+      const child = spawn(cmd, args, { stdio: 'ignore', detached: true });
+      child.on('error', () => {});
+      child.unref();
+    } catch {}
+  }
 });
