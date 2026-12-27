@@ -240,6 +240,14 @@ function ordinal(c) {
   const d = DIVS[c.rank] || [];
   return ti * 100 + Math.max(0, d.indexOf(c.division));
 }
+function progress(c) {
+  const ti = TIERS.indexOf(c.rank);
+  if (ti < 0) return -1;
+  const stars = Number(c.stars) || 0;
+  if (ti >= 6) return ti * 1000 + stars;
+  const d = DIVS[c.rank] || [];
+  return ti * 1000 + Math.max(0, d.indexOf(c.division)) * 20 + stars;
+}
 
 let shownEmblem = null;
 let prev = null;
@@ -391,7 +399,19 @@ async function poll() {
   try {
     const r = await fetch('/api/data?' + Date.now(), { cache: 'no-store' });
     if (r.ok) {
-      render({ ...base, ...(await r.json()) });
+      const incoming = { ...base, ...(await r.json()) };
+      if (prev && prev.rank) {
+        const a = progress(prev), b = progress(incoming);
+        let w = Number(incoming.win) || 0, l = Number(incoming.lose) || 0;
+        const pw = Number(prev.win) || 0, pl = Number(prev.lose) || 0;
+        if (b > a && w <= pw) w = pw + 1;
+        if (b < a && l <= pl) l = pl + 1;
+        if (w < pw) w = pw;
+        if (l < pl) l = pl;
+        incoming.win = w;
+        incoming.lose = l;
+      }
+      render(incoming);
       localReady = true;
     }
   } catch {}

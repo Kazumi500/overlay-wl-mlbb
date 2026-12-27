@@ -1,4 +1,5 @@
 const { guestLogin, closeSession, gameProfile, gameStats } = require('../stak.cjs');
+const { mergeWinLose } = require('../merge.js');
 
 const TTL = Math.max(15, Number(process.env.REFRESH_SEC || 30)) * 1000;
 let cache = { ts: 0, data: null };
@@ -19,13 +20,18 @@ async function fetchOnce() {
   const r = profile && profile.rank;
   if (!r || !r.name || r.name === 'Unranked') throw new Error('rank unavailable');
   const m = stats && stats.modes && stats.modes.ranked;
-  const win = m && Number.isFinite(Number(m.wins)) ? Math.max(0, Math.floor(Number(m.wins))) : 0;
-  const lose = m && Number.isFinite(Number(m.losses)) ? Math.max(0, Math.floor(Number(m.losses))) : 0;
-  const total = win + lose;
-  return {
+  const sw = m && Number.isFinite(Number(m.wins)) ? Math.max(0, Math.floor(Number(m.wins))) : 0;
+  const sl = m && Number.isFinite(Number(m.losses)) ? Math.max(0, Math.floor(Number(m.losses))) : 0;
+  const next = {
     rank: r.name,
     division: r.division || '',
-    stars: r.points != null ? Number(r.points) : Number(r.stars || 0),
+    stars: r.points != null ? Number(r.points) : Number(r.stars || 0)
+  };
+  const prev = cache.data;
+  const { win, lose } = mergeWinLose(prev, next, sw, sl);
+  const total = win + lose;
+  return {
+    ...next,
     win,
     lose,
     wr: total > 0 ? Math.round((win / total) * 1000) / 10 : 0,

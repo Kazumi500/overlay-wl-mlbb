@@ -3,6 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { mergeWinLose } = require('./merge.js');
 
 const root = __dirname;
 
@@ -300,10 +301,13 @@ async function fetchRankNow() {
     const added = { win: 0, lose: 0 };
     const rankedMode = stats && stats.modes && stats.modes.ranked;
     if (rankedMode && Number.isFinite(Number(rankedMode.wins)) && Number.isFinite(Number(rankedMode.losses))) {
-      const nw = Math.max(0, Math.floor(Number(rankedMode.wins)));
-      const nl = Math.max(0, Math.floor(Number(rankedMode.losses)));
+      const sw = Math.max(0, Math.floor(Number(rankedMode.wins)));
+      const sl = Math.max(0, Math.floor(Number(rankedMode.losses)));
+      const sameAcc = !tr.lastResult || !tr.lastResult.name || tr.lastResult.name === profile.name;
+      const merged = mergeWinLose(sameAcc ? cur : null, next, sw, sl);
+      const nw = merged.win;
+      const nl = merged.lose;
       if (nw !== state.win || nl !== state.lose) {
-        const sameAcc = !tr.lastResult || !tr.lastResult.name || tr.lastResult.name === profile.name;
         if (sameAcc && nw > state.win) added.win = nw - state.win;
         if (sameAcc && nl > state.lose) added.lose = nl - state.lose;
         state.win = nw;
