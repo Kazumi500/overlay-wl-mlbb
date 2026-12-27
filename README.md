@@ -32,6 +32,19 @@ Buka di browser HP (Wi-Fi sama), lalu "Add to Home screen".
 - **Simpan** — set rank/bintang/WIN/LOSE manual.
 - **Cek sekarang** — fetch profil sekarang juga.
 
+## Deploy ke Vercel (khusus akun sendiri)
+
+- Import repo ini ke Vercel (framework preset: **Other**).
+- Set environment variables di Project Settings → Environment Variables (Production):
+  - `MLBB_ROLE_ID` — Role ID MLBB kamu
+  - `MLBB_ZONE_ID` — Zone ID MLBB kamu
+  - `REFRESH_SEC` — cache fetch dalam detik (default 30, minimal 15)
+- Overlay: `https://<nama-project>.vercel.app/` (Browser Source 800×340).
+- API publik hanya `GET /api/data`: rank, divisi, bintang/poin, WIN, LOSE, WR, `updatedAt`. Role ID/zone tidak pernah dikirim ke browser.
+- File lokal (`tracker.json`, `data.json`, `server.js`, `control.html`) dikecualikan lewat `.vercelignore`.
+- Animasi rank-up/division-up dideteksi di overlay dari perubahan data (tanpa server state).
+- Tes animasi: `https://<nama-project>.vercel.app/test.html`.
+
 ## Catatan
 
 - Auto-fetch memakai protokol game Moonton (guest login, tanpa akun) lewat `stak.mjs`. Ini bukan API resmi.

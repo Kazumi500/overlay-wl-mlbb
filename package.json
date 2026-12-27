@@ -1,0 +1,7 @@
+{
+  "name": "overlay-wl-mlbb",
+  "private": true,
+  "scripts": {
+    "build:stak": "npx -y esbuild@0.25.10 stak.mjs --bundle --platform=node --format=cjs --outfile=stak.cjs"
+  }
+}

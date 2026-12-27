@@ -228,10 +228,24 @@ for (const [k, v] of new URLSearchParams(location.search)) {
 const $ = id => document.getElementById(id);
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
+const TIERS = ['Warrior', 'Elite', 'Master', 'Grandmaster', 'Epic', 'Legend', 'Mythic', 'Mythical Honor', 'Mythical Glory', 'Mythical Immortal'];
+const DIVS = {
+  Warrior: ['III', 'II', 'I'], Elite: ['III', 'II', 'I'], Master: ['IV', 'III', 'II', 'I'],
+  Grandmaster: ['V', 'IV', 'III', 'II', 'I'], Epic: ['V', 'IV', 'III', 'II', 'I'], Legend: ['V', 'IV', 'III', 'II', 'I']
+};
+function ordinal(c) {
+  const ti = TIERS.indexOf(c.rank);
+  if (ti < 0) return -1;
+  if (ti >= 6) return ti * 100;
+  const d = DIVS[c.rank] || [];
+  return ti * 100 + Math.max(0, d.indexOf(c.division));
+}
+
 let shownEmblem = null;
 let prev = null;
 let lastEventId = null;
 let fxTimer = null;
+let localReady = false;
 
 function pop(el, cls) {
   el.classList.remove(cls);
@@ -336,6 +350,16 @@ function render(c) {
     $('wr').textContent = wr;
     if (prev) pop($('wr'), 'bump');
   }
+  const serverEvent = c.event && c.event.id && lastEventId !== null && c.event.id !== lastEventId;
+  if (prev && localReady && !serverEvent) {
+    const a = ordinal(prev), b = ordinal(c);
+    if (b > a) {
+      if (prev.rank !== c.rank) playRankUp(c);
+      else if (prev.division !== c.division) playToast('DIVISION UP \u00b7 ' + rankText);
+    } else if (a === b && Number(c.stars) - Number(prev.stars) >= 2) {
+      playToast('DOUBLE STAR +2 \u2605', 'plus');
+    }
+  }
   prev = { ...c };
   handleEvent(c);
 }
@@ -365,8 +389,11 @@ window.addEventListener('message', (e) => {
 
 async function poll() {
   try {
-    const r = await fetch('data.json?' + Date.now(), { cache: 'no-store' });
-    if (r.ok) render({ ...base, ...(await r.json()) });
+    const r = await fetch('/api/data?' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      render({ ...base, ...(await r.json()) });
+      localReady = true;
+    }
   } catch {}
 }
 poll();

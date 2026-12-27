@@ -1,2 +1,4 @@
 tracker.json
 node_modules/
+.vercel
+.env*
