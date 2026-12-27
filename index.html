@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Rank Overlay</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #wrap { display: inline-block; padding: 10px; }
+  .card {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; gap: 36px;
+    width: 780px; box-sizing: border-box;
+    padding: 28px 40px;
+    background: #000;
+    border: 7px solid #fff;
+    border-radius: 36px;
+    font-family: 'Montserrat', Arial, sans-serif;
+    color: #fff;
+    animation: cardIn .6s cubic-bezier(.2,.7,.3,1.1) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  .emblem { width: 200px; height: 210px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .emblem img {
+    max-width: 100%; max-height: 100%; display: block;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(245,198,69,.35));
+    animation: emblemIn .45s ease-out both, floaty 4s ease-in-out .45s infinite;
+  }
+  @keyframes emblemIn {
+    from { opacity: 0; transform: scale(.8) rotate(-6deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .info { flex: 1; min-width: 0; }
+  .rank {
+    font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: .3px;
+    background: linear-gradient(100deg, #f5c645 0%, #fff6cc 25%, #f5c645 50%, #b98617 75%, #f5c645 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0,0,0,.35));
+    white-space: nowrap;
+    animation: shine 4s linear infinite;
+    transform-origin: left center;
+  }
+  @keyframes shine {
+    from { background-position: 200% center; }
+    to { background-position: -200% center; }
+  }
+  .stars { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+  .star { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .cur { font-size: 92px; font-weight: 900; line-height: 1; letter-spacing: -1px; display: inline-block; transform-origin: left center; }
+  .wl { display: flex; align-items: center; margin-top: 16px; white-space: nowrap; }
+  .wl b { font-size: 27px; font-weight: 800; color: #f2cf4a; letter-spacing: .5px; }
+  .wl span.num { font-size: 46px; font-weight: 900; margin-left: 12px; line-height: 1; display: inline-block; transform-origin: left center; }
+  .div { width: 3px; height: 38px; background: #8f8f8f; margin: 0 22px; border-radius: 2px; }
+
+  @keyframes bump {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.22); color: #ffe680; }
+    100% { transform: scale(1); }
+  }
+  @keyframes starPop {
+    0% { transform: rotate(-16deg) scale(.8); }
+    55% { transform: rotate(10deg) scale(1.22); }
+    100% { transform: rotate(0) scale(1); }
+  }
+  @keyframes rankFlash {
+    0% { transform: scale(1.06); filter: drop-shadow(0 0 10px rgba(255,220,120,.9)); }
+    100% { transform: scale(1); filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+  }
+  .bump { animation: bump .5s cubic-bezier(.2,.7,.3,1.4); }
+  .star.pop { animation: starPop .55s cubic-bezier(.2,.7,.3,1.4); }
+  .rank.flash { animation: rankFlash .55s ease-out, shine 4s linear infinite; }
+
+  /* ===== FX layer ===== */
+  .fx { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 20; pointer-events: none; }
+  .fx.show { display: flex; }
+
+  /* Rank-up presentation ala MLBB */
+  .rankup {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 44%, rgba(46,34,0,.94) 0%, rgba(0,0,0,.97) 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: ruBg 2.5s ease both;
+  }
+  @keyframes ruBg { 0% { opacity: 0; } 8% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+  .rays {
+    position: absolute; left: 50%; top: 43%; width: 900px; height: 900px;
+    background: repeating-conic-gradient(from 0deg, rgba(255,214,80,.65) 0deg 5deg, transparent 5deg 20deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 35%, transparent 62%);
+    mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 35%, transparent 62%);
+    transform: translate(-50%, -50%) rotate(0deg);
+    animation: spin 7s linear infinite, raysFade 2.5s ease both;
+  }
+  @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  @keyframes raysFade { 0% { opacity: 0; } 15% { opacity: .9; } 80% { opacity: .9; } 100% { opacity: 0; } }
+  .ring {
+    position: absolute; left: 50%; top: 43%; width: 170px; height: 170px;
+    border-radius: 50%; border: 4px solid rgba(255,220,100,.95);
+    transform: translate(-50%, -50%) scale(.3); opacity: 0;
+    animation: ringExpand 1.15s ease-out .1s both;
+  }
+  .ring.r2 { animation-delay: .37s; }
+  @keyframes ringExpand {
+    0% { opacity: .95; transform: translate(-50%, -50%) scale(.35); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+  }
+  .ru-emblem {
+    width: 186px; height: 186px; object-fit: contain; position: relative;
+    filter: drop-shadow(0 0 34px rgba(255,215,80,.95)) drop-shadow(0 8px 12px rgba(0,0,0,.7));
+    animation: ruEmblem 1.15s cubic-bezier(.2,.8,.25,1.12) both;
+  }
+  @keyframes ruEmblem {
+    0% { opacity: 0; transform: scale(.1) rotate(-30deg); }
+    50% { opacity: 1; transform: scale(1.22) rotate(5deg); }
+    72% { transform: scale(.93) rotate(-1deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  .ru-kicker {
+    position: relative; margin-top: 2px;
+    font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: 9px; padding-left: 9px;
+    background: linear-gradient(180deg, #fff7c9 0%, #ffd84d 50%, #b07a10 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 12px rgba(255,210,70,.8));
+    animation: ruText .5s ease-out .42s both;
+  }
+  .ru-name {
+    position: relative; font-size: 25px; font-weight: 800; color: #fff; letter-spacing: 1px;
+    text-shadow: 0 0 14px rgba(255,215,80,.6);
+    animation: ruText .5s ease-out .6s both;
+  }
+  .ru-bonus {
+    position: relative; margin-top: 2px; font-size: 20px; font-weight: 900; color: #ffd84d; letter-spacing: 2px;
+    animation: ruText .4s ease-out .74s both;
+  }
+  @keyframes ruText {
+    0% { opacity: 0; transform: translateY(16px) scale(.75); }
+    100% { opacity: 1; transform: none; }
+  }
+  .spark {
+    position: absolute; left: 50%; top: 43%; color: #ffe680; opacity: 0;
+    text-shadow: 0 0 10px rgba(255,215,80,.9);
+    animation: spark .9s ease-out both;
+  }
+  @keyframes spark {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0deg); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(150deg); }
+  }
+
+  /* Toast kecil: division up / double star / protected */
+  .toast {
+    position: absolute; left: 50%; top: 50%;
+    padding: 12px 26px; border-radius: 16px;
+    background: rgba(0,0,0,.92);
+    border: 3px solid #f2cf4a; color: #ffe680;
+    font-weight: 900; font-size: 26px; letter-spacing: 1px; white-space: nowrap;
+    box-shadow: 0 0 30px rgba(245,198,69,.55);
+    animation: toastIn 1.65s ease both;
+  }
+  @keyframes toastIn {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
+    14% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+    24% { transform: translate(-50%, -50%) scale(1); }
+    78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -58%) scale(1); }
+  }
+  .toast.plus { border-color: #ffd84d; font-size: 34px; letter-spacing: 2px; }
+  .toast.prot { border-color: #7fd4ff; color: #bfeaff; box-shadow: 0 0 30px rgba(127,212,255,.55); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="card">
+    <div class="emblem" id="emblem"></div>
+    <div class="info">
+      <div class="rank" id="rank"></div>
+      <div class="stars">
+        <svg class="star" id="star" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".5" stop-color="#f6c63e"/><stop offset="1" stop-color="#b07d12"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#sg)" stroke="#7a5408" stroke-width=".8" stroke-linejoin="round"/></svg>
+        <div class="cur" id="stars"></div>
+      </div>
+      <div class="wl">
+        <b>WIN</b><span class="num" id="win"></span>
+        <div class="div"></div>
+        <b>LOSE</b><span class="num" id="lose"></span>
+      </div>
+    </div>
+    <div class="fx" id="fx"></div>
+  </div>
+</div>
+<script>
+const RANKS = {
+  warrior: 'ranks/warrior.png',
+  elite: 'ranks/elite.png',
+  master: 'ranks/master.png',
+  grandmaster: 'ranks/grandmaster.png',
+  epic: 'ranks/epic.png',
+  legend: 'ranks/legend.png',
+  mythic: 'ranks/mythic.png',
+  mythicalhonor: 'ranks/mythical-honor.png',
+  mythicalglory: 'ranks/mythical-glory.png',
+  mythicalimmortal: 'ranks/mythical-immortal.png'
+};
+
+const DEFAULTS = {
+  emblem: '',
+  rank: 'Mythical Immortal',
+  division: '',
+  stars: 105,
+  win: 196,
+  lose: 96
+};
+
+const base = { ...DEFAULTS };
+for (const [k, v] of new URLSearchParams(location.search)) {
+  if (k in base) base[k] = (k === 'rank' || k === 'emblem' || k === 'division') ? v : Number(v);
+}
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+let shownEmblem = null;
+let prev = null;
+let lastEventId = null;
+let fxTimer = null;
+
+function pop(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+function emblemSrc(c) {
+  return c.emblem || RANKS[norm(c.rank)] || '';
+}
+
+function clearFx() {
+  const fx = $('fx');
+  fx.className = 'fx';
+  fx.innerHTML = '';
+}
+
+function playRankUp(c) {
+  const fx = $('fx');
+  const src = emblemSrc(c);
+  const name = c.division ? c.rank + ' ' + c.division : c.rank;
+  fx.className = 'fx show';
+  fx.innerHTML =
+    '<div class="rankup">' +
+      '<div class="rays"></div>' +
+      '<div class="ring"></div><div class="ring r2"></div>' +
+      (src ? '<img class="ru-emblem" src="' + src + '" alt="">' : '') +
+      '<div class="ru-kicker">RANK UP</div>' +
+      '<div class="ru-name">' + name + '</div>' +
+      (c.event && c.event.bonus ? '<div class="ru-bonus">+2 STARS BONUS</div>' : '') +
+    '</div>';
+  const holder = fx.querySelector('.rankup');
+  for (let i = 0; i < 14; i++) {
+    const a = (Math.PI * 2 * i) / 14 + Math.random() * .35;
+    const d = 110 + Math.random() * 150;
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    sp.textContent = '★';
+    sp.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+    sp.style.setProperty('--dy', Math.round(Math.sin(a) * d * .75) + 'px');
+    sp.style.fontSize = Math.round(13 + Math.random() * 16) + 'px';
+    sp.style.animationDelay = (0.22 + Math.random() * .4) + 's';
+    holder.appendChild(sp);
+  }
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(clearFx, 2600);
+}
+
+function playToast(text, cls) {
+  const fx = $('fx');
+  fx.className = 'fx show';
+  fx.innerHTML = '<div class="toast ' + (cls || '') + '">' + text + '</div>';
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(clearFx, 1750);
+}
+
+function handleEvent(c) {
+  const ev = c.event;
+  if (!ev || !ev.id) return;
+  if (lastEventId === null) { lastEventId = ev.id; return; }
+  if (ev.id === lastEventId) return;
+  lastEventId = ev.id;
+  if (ev.kind === 'rankup') playRankUp(c);
+  else if (ev.kind === 'division') playToast('DIVISION UP \u00b7 ' + ev.to);
+  else if (ev.kind === 'double') playToast('DOUBLE STAR +2 \u2605', 'plus');
+  else if (ev.kind === 'protected') playToast('STAR PROTECTED', 'prot');
+}
+
+function render(c) {
+  const src = emblemSrc(c);
+  if (src !== shownEmblem) {
+    shownEmblem = src;
+    const emEl = $('emblem');
+    emEl.innerHTML = '';
+    if (src) {
+      const img = new Image();
+      img.src = src;
+      emEl.appendChild(img);
+    }
+  }
+
+  const rankText = c.division ? c.rank + ' ' + c.division : c.rank;
+  if ($('rank').textContent !== rankText) {
+    $('rank').textContent = rankText;
+    if (prev) pop($('rank'), 'flash');
+  }
+  if ($('stars').textContent !== String(c.stars)) {
+    $('stars').textContent = c.stars;
+    if (prev) { pop($('stars'), 'bump'); pop($('star'), 'pop'); }
+  }
+  if ($('win').textContent !== String(c.win)) {
+    $('win').textContent = c.win;
+    if (prev) pop($('win'), 'bump');
+  }
+  if ($('lose').textContent !== String(c.lose)) {
+    $('lose').textContent = c.lose;
+    if (prev) pop($('lose'), 'bump');
+  }
+  prev = { ...c };
+  handleEvent(c);
+}
+
+window.setRank = (patch) => render({ ...base, ...patch });
+render(base);
+
+async function poll() {
+  try {
+    const r = await fetch('data.json?' + Date.now(), { cache: 'no-store' });
+    if (r.ok) render({ ...base, ...(await r.json()) });
+  } catch {}
+}
+setInterval(poll, 2000);
+</script>
+</body>
+</html>

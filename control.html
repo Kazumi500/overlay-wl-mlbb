@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rank Overlay Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111; color: #eee; font-family: 'Montserrat', Arial, sans-serif; display: flex; justify-content: center; padding: 24px; }
+  .panel { width: 100%; max-width: 520px; }
+  h1 { font-size: 20px; margin: 0 0 16px; color: #f2cf4a; }
+  label { display: block; font-size: 12px; font-weight: 600; color: #aaa; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .5px; }
+  select, input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #333; background: #1c1c1c; color: #fff; font: inherit; font-size: 16px; }
+  select:disabled { opacity: .4; }
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .row > div { flex: 1; }
+  .emblem { width: 96px; height: 96px; flex: none; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 12px; border: 1px solid #333; }
+  .emblem img { max-width: 88%; max-height: 88%; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  button { padding: 12px 16px; border-radius: 10px; border: 0; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; background: #2b2b2b; color: #fff; }
+  button:hover { filter: brightness(1.2); }
+  button.primary { background: #f2cf4a; color: #111; }
+  button.win { background: #1f7a3a; }
+  button.lose { background: #8a2323; }
+  #meters { margin-top: 14px; font-size: 13px; color: #c9b26a; line-height: 1.5; }
+  #status { margin-top: 8px; font-size: 13px; color: #8f8; min-height: 18px; }
+  #status.err { color: #f88; }
+  .hint { margin-top: 16px; font-size: 12px; color: #888; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Rank Overlay Control</h1>
+
+  <label for="rank">Rank</label>
+  <div class="row">
+    <div class="emblem"><img id="preview" alt=""></div>
+    <div>
+      <select id="rank">
+        <option>Warrior</option>
+        <option>Elite</option>
+        <option>Master</option>
+        <option>Grandmaster</option>
+        <option>Epic</option>
+        <option>Legend</option>
+        <option>Mythic</option>
+        <option>Mythical Honor</option>
+        <option>Mythical Glory</option>
+        <option>Mythical Immortal</option>
+      </select>
+      <label for="division">Divisi</label>
+      <select id="division"></select>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div><label for="stars">Bintang</label><input id="stars" type="number" min="0"></div>
+    <div><label for="win">WIN</label><input id="win" type="number" min="0"></div>
+    <div><label for="lose">LOSE</label><input id="lose" type="number" min="0"></div>
+    <div>
+      <label for="medal">Medali match</label>
+      <select id="medal">
+        <option value="none">Tanpa medali</option>
+        <option value="bronze">Bronze (+10 SR / +12 SP)</option>
+        <option value="silver">Silver (+20 SR / +30 SP)</option>
+        <option value="gold">Gold (+30 SR / +45 SP)</option>
+        <option value="mvp">MVP win (+100 SR)</option>
+        <option value="mvploss">MVP loss (+200 SP)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button id="save" class="primary">Simpan</button>
+    <button id="addWin" class="win">+1 WIN</button>
+    <button id="addLose" class="lose">+1 LOSE</button>
+    <button id="reload">Muat ulang</button>
+  </div>
+
+  <div id="meters"></div>
+  <div id="status"></div>
+
+  <h2 style="font-size:16px;color:#f2cf4a;margin:24px 0 0">Auto-fetch rank (Moonton)</h2>
+  <div class="grid">
+    <div><label for="roleId">Role ID</label><input id="roleId" inputmode="numeric" placeholder="8961254"></div>
+    <div><label for="zoneId">Zone ID</label><input id="zoneId" inputmode="numeric" placeholder="2201"></div>
+  </div>
+  <label for="intervalSec">Interval (detik, min 30)</label>
+  <input id="intervalSec" type="number" min="30" value="60">
+  <div class="btns">
+    <button id="trStart" class="primary">Mulai auto-fetch</button>
+    <button id="trStop">Stop</button>
+    <button id="trOnce">Cek sekarang</button>
+  </div>
+  <div id="trStatus" class="hint"></div>
+
+  <div class="hint">
+    Poin naik sesuai medali. Star-raising penuh (100%) → win berikutnya +2 bintang (nonaktif di Mythic).
+    Star-protection penuh → kalah berikutnya tidak kehilangan bintang (cap 1500 di Mythic).
+    Threshold: Warrior 100 · Elite 200 · Master 300 · Grandmaster 500 · Epic 700 · Legend 1000.
+  </div>
+</div>
+<script>
+const RANKS = {
+  warrior: 'ranks/warrior.png',
+  elite: 'ranks/elite.png',
+  master: 'ranks/master.png',
+  grandmaster: 'ranks/grandmaster.png',
+  epic: 'ranks/epic.png',
+  legend: 'ranks/legend.png',
+  mythic: 'ranks/mythic.png',
+  mythicalhonor: 'ranks/mythical-honor.png',
+  mythicalglory: 'ranks/mythical-glory.png',
+  mythicalimmortal: 'ranks/mythical-immortal.png'
+};
+const LADDER = {
+  Warrior: ['III', 'II', 'I'],
+  Elite: ['III', 'II', 'I'],
+  Master: ['IV', 'III', 'II', 'I'],
+  Grandmaster: ['V', 'IV', 'III', 'II', 'I'],
+  Epic: ['V', 'IV', 'III', 'II', 'I'],
+  Legend: ['V', 'IV', 'III', 'II', 'I']
+};
+const MYTHIC = ['Mythic', 'Mythical Honor', 'Mythical Glory', 'Mythical Immortal'];
+const POINT_CAP = { Warrior: 100, Elite: 200, Master: 300, Grandmaster: 500, Epic: 700, Legend: 1000 };
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const isMythic = r => MYTHIC.includes(r);
+
+function fillDivisions(selected) {
+  const div = $('division');
+  const rank = $('rank').value;
+  if (isMythic(rank)) {
+    div.innerHTML = '<option value="">-</option>';
+    div.disabled = true;
+    div.value = '';
+    return;
+  }
+  div.disabled = false;
+  div.innerHTML = LADDER[rank].map(d => '<option>' + d + '</option>').join('');
+  if (selected && LADDER[rank].includes(selected)) div.value = selected;
+}
+
+function updatePreview() {
+  const src = RANKS[norm($('rank').value)] || '';
+  $('preview').src = src;
+  $('preview').style.display = src ? '' : 'none';
+}
+
+function fill(d) {
+  if (d.rank) $('rank').value = d.rank;
+  fillDivisions(d.division);
+  if (d.stars != null) $('stars').value = d.stars;
+  if (d.win != null) $('win').value = d.win;
+  if (d.lose != null) $('lose').value = d.lose;
+  updatePreview();
+  const mythic = isMythic($('rank').value);
+  const cap = mythic ? 1500 : (POINT_CAP[$('rank').value] || 0);
+  $('meters').textContent = mythic
+    ? 'Star-raising: nonaktif di Mythic · Star-protection ' + (d.spPoints || 0) + '/1500'
+    : 'Star-raising ' + (d.srPoints || 0) + '/' + cap + ' · Star-protection ' + (d.spPoints || 0) + '/' + cap;
+}
+
+function status(msg, err) {
+  $('status').textContent = msg;
+  $('status').className = err ? 'err' : '';
+}
+
+function payload() {
+  return {
+    rank: $('rank').value,
+    division: $('division').value,
+    stars: Number($('stars').value),
+    win: Number($('win').value),
+    lose: Number($('lose').value)
+  };
+}
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    fill(d);
+    let extra = '';
+    if (d.event && d.event.kind === 'rankup') extra = ' — RANK UP: ' + d.event.to;
+    else if (d.event && d.event.kind === 'division') extra = ' — naik divisi: ' + d.event.to;
+    else if (d.event && d.event.kind === 'double') extra = ' — bonus +2 bintang dipakai';
+    else if (d.event && d.event.kind === 'protected') extra = ' — bintang dilindungi';
+    else if (d.event && d.event.kind === 'demote') extra = ' — turun ke ' + d.event.to;
+    status('Tersimpan ' + new Date().toLocaleTimeString() + extra);
+    return d;
+  } catch (e) {
+    status('Gagal: ' + e.message, true);
+    throw e;
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/data?' + Date.now(), { cache: 'no-store' });
+    fill(await r.json());
+    status('Dimuat');
+  } catch (e) {
+    status('Gagal memuat: ' + e.message, true);
+  }
+}
+
+let trackerSeenFetch = null;
+let trackerFormInit = false;
+function fillTracker(t, syncForm) {
+  if (!trackerFormInit || syncForm) {
+    $('roleId').value = t.roleId || '';
+    $('zoneId').value = t.zoneId || '';
+    $('intervalSec').value = t.intervalSec || 60;
+    trackerFormInit = true;
+  }
+  let txt = t.enabled ? 'Auto-fetch AKTIF tiap ' + (t.intervalSec || 60) + ' dtk' : 'Auto-fetch mati';
+  if (t.lastFetch) txt += ' \u00b7 terakhir ' + new Date(t.lastFetch).toLocaleTimeString();
+  if (t.lastError) txt += ' \u00b7 error: ' + t.lastError;
+  else if (t.lastResult) txt += ' \u00b7 ' + (t.lastResult.name ? t.lastResult.name + ': ' : '') + t.lastResult.label;
+  $('trStatus').textContent = txt;
+  if (t.lastFetch && trackerSeenFetch !== null && t.lastFetch !== trackerSeenFetch) load();
+  if (t.lastFetch) trackerSeenFetch = t.lastFetch;
+}
+async function loadTracker() {
+  try {
+    const r = await fetch('/api/tracker?' + Date.now(), { cache: 'no-store' });
+    fillTracker(await r.json());
+  } catch {}
+}
+async function trackerPost(patch, path, syncForm) {
+  try {
+    const r = await fetch(path || '/api/tracker', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    fillTracker(j, syncForm);
+  } catch (e) {
+    $('trStatus').textContent = 'Gagal: ' + e.message;
+  }
+}
+$('trStart').addEventListener('click', () => trackerPost({ roleId: $('roleId').value, zoneId: $('zoneId').value, intervalSec: Number($('intervalSec').value), enabled: true }, '/api/tracker', true));
+$('trStop').addEventListener('click', () => trackerPost({ enabled: false }));
+$('trOnce').addEventListener('click', () => trackerPost({}, '/api/tracker/fetch'));
+setInterval(loadTracker, 3000);
+loadTracker();
+
+$('rank').addEventListener('change', () => { fillDivisions(); updatePreview(); });
+$('save').addEventListener('click', () => post('/api/data', payload()).catch(() => {}));
+$('addWin').addEventListener('click', () => post('/api/result', { result: 'win', medal: $('medal').value }).catch(() => {}));
+$('addLose').addEventListener('click', () => post('/api/result', { result: 'lose', medal: $('medal').value }).catch(() => {}));
+$('reload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>

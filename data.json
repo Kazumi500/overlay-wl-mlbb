@@ -1,0 +1,18 @@
+{
+  "rank": "Epic",
+  "division": "IV",
+  "stars": 5,
+  "win": 6,
+  "lose": 0,
+  "srPoints": 0,
+  "spPoints": 0,
+  "event": {
+    "id": 3,
+    "kind": "demote",
+    "from": "Epic III",
+    "to": "Epic IV",
+    "bonus": false,
+    "protected": false,
+    "ts": 1798341337342
+  }
+}
