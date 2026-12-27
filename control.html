@@ -234,7 +234,7 @@ function fillTracker(t, syncForm) {
       txt += ' (+' + t.lastResult.added.win + 'W/+' + t.lastResult.added.lose + 'L)';
     }
     if (t.lastResult.ranked) {
-      txt += ' \u00b7 Ranked career ' + t.lastResult.ranked.winRate + '% (' + t.lastResult.ranked.wins + 'W/' + t.lastResult.ranked.losses + 'L)';
+      txt += ' \u00b7 Ranked ' + t.lastResult.ranked.winRate + '% (' + t.lastResult.ranked.wins + 'W/' + t.lastResult.ranked.losses + 'L)';
     }
   }
   $('trStatus').textContent = txt;
@@ -257,13 +257,18 @@ async function trackerPost(patch, path, syncForm) {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || r.status);
     fillTracker(j, syncForm);
+    return true;
   } catch (e) {
     $('trStatus').textContent = 'Gagal: ' + e.message;
+    return false;
   }
 }
-$('trStart').addEventListener('click', () => trackerPost({ roleId: $('roleId').value, zoneId: $('zoneId').value, intervalSec: Number($('intervalSec').value), enabled: true }, '/api/tracker', true));
+const trackerForm = () => ({ roleId: $('roleId').value, zoneId: $('zoneId').value, intervalSec: Number($('intervalSec').value) });
+$('trStart').addEventListener('click', () => trackerPost({ ...trackerForm(), enabled: true }, '/api/tracker', true));
 $('trStop').addEventListener('click', () => trackerPost({ enabled: false }));
-$('trOnce').addEventListener('click', () => trackerPost({}, '/api/tracker/fetch'));
+$('trOnce').addEventListener('click', async () => {
+  if (await trackerPost(trackerForm(), '/api/tracker', true)) trackerPost({}, '/api/tracker/fetch');
+});
 setInterval(loadTracker, 3000);
 loadTracker();
 

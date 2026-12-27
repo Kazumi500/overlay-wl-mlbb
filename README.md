@@ -35,7 +35,7 @@ Buka di browser HP (Wi-Fi sama), lalu "Add to Home screen".
 ## Catatan
 
 - Auto-fetch memakai protokol game Moonton (guest login, tanpa akun) lewat `stak.mjs`. Ini bukan API resmi.
-- Hanya match **ranked** yang dihitung untuk WIN/LOSE otomatis.
+- WIN/LOSE dan winrate diambil dari statistik mode **ranked** akun (total wins/losses) dan ikut tersimpan tiap fetch.
 - Interval minimal 30 detik.
 - Port bisa diganti: `PORT=9000 node server.js`.
 - Animasi bisa dites di `http://localhost:8090/test.html`.

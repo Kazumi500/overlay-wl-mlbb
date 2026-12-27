@@ -294,30 +294,23 @@ async function fetchRankNow() {
       writeData(next);
     }
 
-    // Auto WIN/LOSE dari match ranked terbaru
+    // Simpan WIN/LOSE dari statistik ranked akun (auto-fetch)
     const tr = readTracker();
     let state = normalize(readData());
-    let added = { win: 0, lose: 0 };
-    if (stats && Array.isArray(stats.matches)) {
-      const ranked = stats.matches
-        .filter(x => x && x.mode === 'ranked' && x.battleId && typeof x.won === 'boolean')
-        .sort((a, b) => (a.time || 0) - (b.time || 0));
-      if (!Array.isArray(tr.seenBattles)) {
-        tr.seenBattles = ranked.map(x => String(x.battleId));
-      } else {
-        const seen = new Set(tr.seenBattles.map(String));
-        const fresh = ranked.filter(x => !seen.has(String(x.battleId)));
-        for (const x of fresh) {
-          if (x.won) { state.win += 1; added.win += 1; }
-          else { state.lose += 1; added.lose += 1; }
-          tr.seenBattles.push(String(x.battleId));
-        }
-        if (tr.seenBattles.length > 60) tr.seenBattles = tr.seenBattles.slice(-60);
-        if (fresh.length) writeData(state);
+    const added = { win: 0, lose: 0 };
+    const rankedMode = stats && stats.modes && stats.modes.ranked;
+    if (rankedMode && Number.isFinite(Number(rankedMode.wins)) && Number.isFinite(Number(rankedMode.losses))) {
+      const nw = Math.max(0, Math.floor(Number(rankedMode.wins)));
+      const nl = Math.max(0, Math.floor(Number(rankedMode.losses)));
+      if (nw !== state.win || nl !== state.lose) {
+        const sameAcc = !tr.lastResult || !tr.lastResult.name || tr.lastResult.name === profile.name;
+        if (sameAcc && nw > state.win) added.win = nw - state.win;
+        if (sameAcc && nl > state.lose) added.lose = nl - state.lose;
+        state.win = nw;
+        state.lose = nl;
+        writeData(state);
       }
     }
-
-    const rankedMode = stats && stats.modes && stats.modes.ranked;
     tr.lastFetch = Date.now();
     tr.lastError = null;
     tr.lastResult = {
