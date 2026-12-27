@@ -2,7 +2,7 @@
 
 Overlay rank Mobile Legends untuk live streaming + kontrol lewat browser + auto-fetch rank, WIN/LOSE, winrate.
 
-## Cara pakai (temanmu)
+## Cara pakai
 
 1. Install **Node.js LTS** sekali saja: https://nodejs.org (pilih LTS, klik Next sampai selesai).
 2. Ekstrak folder ini di mana saja.
