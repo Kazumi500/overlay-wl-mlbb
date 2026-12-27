@@ -6,5 +6,11 @@
   },
   "regions": [
     "sin1"
+  ],
+  "rewrites": [
+    {
+      "source": "/setup",
+      "destination": "/setup.html"
+    }
   ]
 }

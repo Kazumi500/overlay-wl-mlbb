@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setup Overlay MLBB</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1000px 600px at 50% -10%, #1e2a3a 0%, #0d1015 55%, #07080a 100%); color: #e9edf2; font-family: 'Segoe UI', Arial, sans-serif; padding: 32px 16px 60px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; color: #f2cf4a; letter-spacing: .5px; }
+  .sub { color: #8f9aa8; font-size: 14px; margin: 0 0 24px; }
+  .card { background: rgba(20, 24, 31, .92); border: 1px solid #232c38; border-radius: 16px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.4); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; font-weight: 700; color: #a9b4c2; margin-bottom: 6px; letter-spacing: .4px; }
+  input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #2d3745; background: #0c1016; color: #fff; font-size: 16px; outline: none; }
+  input:focus { border-color: #f2cf4a; }
+  .btn { margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; border: 0; font-weight: 800; font-size: 15px; cursor: pointer; background: #f2cf4a; color: #141414; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: #232c38; color: #fff; }
+  .err { color: #ff7b7b; font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .out { margin-top: 22px; display: none; }
+  .out.show { display: block; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: #bfe3ff; }
+  .link-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .link-actions a { text-decoration: none; }
+  .ok { color: #7ee08a; font-size: 13px; margin-top: 8px; min-height: 18px; }
+  h2 { font-size: 15px; margin: 26px 0 8px; color: #f2cf4a; }
+  .steps { margin: 0; padding-left: 20px; color: #b8c2cf; font-size: 14px; line-height: 1.65; }
+  .steps code { background: #0c1016; border: 1px solid #2d3745; padding: 1px 6px; border-radius: 6px; font-size: 12.5px; color: #ffe58a; }
+  .preview { margin-top: 24px; }
+  .preview .frame { width: 800px; max-width: 100%; height: 340px; border: 0; border-radius: 14px; background: #0a0c10; display: none; }
+  .preview .frame.show { display: block; }
+  .hint { color: #7f8b99; font-size: 12px; margin-top: 10px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; color: #141414; background: #f2cf4a; border-radius: 999px; padding: 3px 9px; margin-left: 8px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Setup Overlay MLBB <span class="badge">800×340</span></h1>
+  <p class="sub">Masukkan Role ID dan Server MLBB, lalu salin link overlay ke OBS / TikTok Live Studio.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="id">Role ID</label>
+        <input id="id" inputmode="numeric" autocomplete="off" placeholder="contoh: 8961254">
+      </div>
+      <div>
+        <label for="server">Server / Zone ID</label>
+        <input id="server" inputmode="numeric" autocomplete="off" placeholder="contoh: 2201">
+      </div>
+    </div>
+    <button id="gen" class="btn">Buat Link Overlay</button>
+    <div id="err" class="err"></div>
+
+    <div id="out" class="out">
+      <label for="link">Link overlay</label>
+      <div class="row">
+        <input id="link" readonly>
+        <button id="copy" class="btn ghost" style="margin-top:0">Copy</button>
+      </div>
+      <div class="link-actions">
+        <button id="previewBtn" class="btn ghost">Preview di halaman ini</button>
+        <a id="openNew" class="btn ghost" target="_blank" rel="noopener">Buka overlay</a>
+      </div>
+      <div id="ok" class="ok"></div>
+    </div>
+
+    <h2>Cara pakai di OBS</h2>
+    <ol class="steps">
+      <li>Add Source → <code>Browser Source</code>.</li>
+      <li>Tempel link overlay di kolom URL.</li>
+      <li>Width <code>800</code>, Height <code>340</code>.</li>
+      <li>Centang <code>Shutdown source when not visible</code> kalau mau hemat; overlay update tiap ±30 detik.</li>
+    </ol>
+
+    <h2>Cara pakai di TikTok Live Studio</h2>
+    <ol class="steps">
+      <li>Add Source → <code>Browser</code> (atau <code>Web</code>).</li>
+      <li>Tempel link overlay.</li>
+      <li>Atur ukuran <code>800×340</code>, lalu tempatkan di atas Game Capture.</li>
+    </ol>
+
+    <div class="hint">Data diambil langsung dari profil MLBB publik (rank, bintang, WIN/LOSE/WR ranked). Link hanya berisi ID + server yang kamu ketik; tidak ada data akun lain yang tersimpan.</div>
+  </div>
+
+  <div class="preview">
+    <iframe id="frame" class="frame" title="Preview overlay"></iframe>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const digits = (v) => String(v || '').replace(/\D/g, '');
+
+$('id').addEventListener('input', () => {
+  const m = $('id').value.match(/^(\d+)\s*\((\d+)\)\s*$/);
+  if (m) {
+    $('id').value = m[1];
+    if (!$('server').value) $('server').value = m[2];
+  }
+});
+
+let currentLink = '';
+function generate() {
+  const id = digits($('id').value);
+  const server = digits($('server').value);
+  $('err').textContent = '';
+  if (!id || id.length < 4) { $('err').textContent = 'Role ID belum diisi / tidak valid.'; return; }
+  if (!server || server.length < 3) { $('err').textContent = 'Server / Zone ID belum diisi / tidak valid.'; return; }
+  currentLink = location.origin + '/?id=' + id + '&server=' + server;
+  $('link').value = currentLink;
+  $('openNew').href = currentLink;
+  $('out').classList.add('show');
+  $('ok').textContent = '';
+  $('frame').classList.remove('show');
+}
+
+$('gen').addEventListener('click', generate);
+[$('id'), $('server')].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); }));
+
+$('copy').addEventListener('click', async () => {
+  if (!currentLink) return;
+  try {
+    await navigator.clipboard.writeText(currentLink);
+    $('ok').textContent = 'Link tersalin.';
+  } catch {
+    $('link').select();
+    document.execCommand('copy');
+    $('ok').textContent = 'Link tersalin.';
+  }
+  setTimeout(() => { if ($('ok').textContent === 'Link tersalin.') $('ok').textContent = ''; }, 2500);
+});
+
+$('previewBtn').addEventListener('click', () => {
+  if (!currentLink) return;
+  const f = $('frame');
+  f.src = currentLink + (currentLink.includes('?') ? '&' : '?') + 't=' + Date.now();
+  f.classList.add('show');
+});
+</script>
+</body>
+</html>

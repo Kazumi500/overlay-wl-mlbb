@@ -417,6 +417,7 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(url.pathname);
   if (p === '/') p = '/index.html';
   if (p === '/control') p = '/control.html';
+  if (p === '/setup') p = '/setup.html';
   if (isSea) {
     const name = p.replace(/^\/+/, '');
     if (!name || name.includes('..')) { res.writeHead(404); return res.end('not found'); }
