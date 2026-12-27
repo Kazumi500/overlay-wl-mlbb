@@ -2,13 +2,32 @@ const { guestLogin, closeSession, gameProfile, gameStats } = require('../stak.cj
 const { mergeWinLose } = require('../merge.js');
 
 const TTL = Math.max(15, Number(process.env.REFRESH_SEC || 30)) * 1000;
-let cache = { ts: 0, data: null };
-let inflight = null;
+const MAX_KEYS = 100;
+const cache = new Map();
 
-async function fetchOnce() {
-  const roleId = process.env.MLBB_ROLE_ID;
-  const zoneId = process.env.MLBB_ZONE_ID;
-  if (!roleId || !zoneId) throw new Error('not configured');
+const digits = (v) => String(v == null ? '' : v).replace(/\D/g, '').slice(0, 20);
+
+function parseTarget(search) {
+  const p = new URLSearchParams(search || '');
+  const rawId = p.get('id') || p.get('roleId') || '';
+  let id = '';
+  let server = '';
+  const paren = rawId.match(/^(\d+)\s*\((\d+)\)$/);
+  if (paren) {
+    id = paren[1];
+    server = paren[2];
+  } else if (rawId.includes('?server=')) {
+    const parts = rawId.split('?server=');
+    id = digits(parts[0]);
+    server = digits(parts[1] || '');
+  } else {
+    id = digits(rawId);
+  }
+  if (!server) server = digits(p.get('server') || p.get('zone') || p.get('zoneId') || '');
+  return { id, server };
+}
+
+async function fetchOnce(roleId, zoneId, prev) {
   const session = await guestLogin({ timeout: 12000 });
   let profile, stats;
   try {
@@ -27,7 +46,6 @@ async function fetchOnce() {
     division: r.division || '',
     stars: r.points != null ? Number(r.points) : Number(r.stars || 0)
   };
-  const prev = cache.data;
   const { win, lose } = mergeWinLose(prev, next, sw, sl);
   const total = win + lose;
   return {
@@ -39,36 +57,49 @@ async function fetchOnce() {
   };
 }
 
-async function fetchLive() {
+async function fetchLive(roleId, zoneId, prev) {
   try {
-    return await fetchOnce();
+    return await fetchOnce(roleId, zoneId, prev);
   } catch (e) {
     await new Promise((r) => setTimeout(r, 800));
-    return await fetchOnce();
+    return await fetchOnce(roleId, zoneId, prev);
   }
 }
 
 module.exports = async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'method' });
-  if (!process.env.MLBB_ROLE_ID || !process.env.MLBB_ZONE_ID) {
-    return res.status(500).json({ error: 'not configured' });
+  const u = new URL(req.url, 'http://x');
+  const targetGiven = ['id', 'roleId', 'server', 'zone', 'zoneId'].some((k) => u.searchParams.has(k));
+  let { id, server } = parseTarget(u.search);
+  if (!targetGiven) {
+    id = digits(process.env.MLBB_ROLE_ID);
+    server = digits(process.env.MLBB_ZONE_ID);
+  }
+  if (!id || !server) return res.status(400).json({ error: 'id dan server wajib' });
+
+  const key = id + ':' + server;
+  let entry = cache.get(key);
+  if (!entry) {
+    if (cache.size >= MAX_KEYS) cache.delete(cache.keys().next().value);
+    entry = { ts: 0, data: null, inflight: null };
+    cache.set(key, entry);
   }
   try {
-    if (!cache.data || Date.now() - cache.ts > TTL) {
-      if (!inflight) {
-        inflight = fetchLive()
-          .then((d) => { cache = { ts: Date.now(), data: d }; return d; })
-          .finally(() => { inflight = null; });
+    if (!entry.data || Date.now() - entry.ts > TTL) {
+      if (!entry.inflight) {
+        entry.inflight = fetchLive(id, server, entry.data)
+          .then((d) => { entry.ts = Date.now(); entry.data = d; return d; })
+          .finally(() => { entry.inflight = null; });
       }
-      await inflight;
+      await entry.inflight;
     }
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    return res.status(200).json(cache.data);
+    return res.status(200).json(entry.data);
   } catch (e) {
-    if (cache.data) {
+    if (entry.data) {
       res.setHeader('Cache-Control', 'no-store, max-age=0');
-      return res.status(200).json(cache.data);
+      return res.status(200).json(entry.data);
     }
     return res.status(503).json({ error: 'fetch failed' });
   }

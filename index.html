@@ -395,9 +395,22 @@ window.addEventListener('message', (e) => {
   }
 });
 
+function targetQuery() {
+  const p = new URLSearchParams(location.search);
+  let id = p.get('id') || p.get('roleId') || '';
+  let server = p.get('server') || p.get('zone') || p.get('zoneId') || '';
+  const paren = id.match(/^(\d+)\s*\((\d+)\)$/);
+  if (paren) { id = paren[1]; server = paren[2]; }
+  else if (id.includes('?server=')) { const parts = id.split('?server='); id = parts[0]; server = parts[1] || server; }
+  id = id.replace(/\D/g, '');
+  server = server.replace(/\D/g, '');
+  return (id && server) ? ('id=' + id + '&server=' + server) : '';
+}
+const targetQ = targetQuery();
+
 async function poll() {
   try {
-    const r = await fetch('/api/data?' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('/api/data?' + (targetQ ? targetQ + '&' : '') + '_=' + Date.now(), { cache: 'no-store' });
     if (r.ok) {
       const incoming = { ...base, ...(await r.json()) };
       if (prev && prev.rank) {
