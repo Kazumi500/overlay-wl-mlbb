@@ -41,6 +41,7 @@ Buka di browser HP (Wi-Fi sama), lalu "Add to Home screen".
   - `REFRESH_SEC` — cache fetch dalam detik (default 30, minimal 15)
 - Overlay: `https://<nama-project>.vercel.app/` (Browser Source 800×340).
 - Halaman setup (isi Role ID + server → link siap copy untuk OBS / TikTok Live Studio): `https://<nama-project>.vercel.app/setup`.
+- Tampilan: rank, ★ N / maks (maks = bintang per divisi, atau 25/50/100/1000 untuk Mythic–Immortal), progress bar bintang, WIN | LOSE. WR muncul kalau pakai `?wr=1`.
 - Target rank/bintang (opsional) lewat parameter `target`:
   - `?target=Mythical Glory` atau `?target=Legend IV` — sisa bintang dihitung dari tangga total (Warrior III 0★ = 0, Legend I 5★ = 112, lalu bintang Mythic).
   - `?target=50` — target bintang Mythic (25 = Mythical Honor, 50 = Mythical Glory, 100 = Mythical Immortal).

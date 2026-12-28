@@ -10,12 +10,12 @@
   #wrap { display: inline-block; padding: 10px; }
   .card {
     position: relative; overflow: hidden;
-    display: flex; align-items: center; gap: 36px;
+    display: flex; align-items: center; gap: 34px;
     width: 780px; box-sizing: border-box;
-    padding: 28px 40px;
+    padding: 34px 40px;
     background: #000;
     border: 7px solid #fff;
-    border-radius: 36px;
+    border-radius: 38px;
     font-family: 'Montserrat', Arial, sans-serif;
     color: #fff;
     animation: cardIn .6s cubic-bezier(.2,.7,.3,1.1) both;
@@ -24,7 +24,7 @@
     from { opacity: 0; transform: translateY(16px) scale(.97); }
     to { opacity: 1; transform: none; }
   }
-  .emblem { width: 200px; height: 210px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .emblem { width: 205px; height: 215px; flex: none; display: flex; align-items: center; justify-content: center; }
   .emblem img {
     max-width: 100%; max-height: 100%; display: block;
     filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(245,198,69,.35));
@@ -40,7 +40,7 @@
   }
   .info { flex: 1; min-width: 0; }
   .rank {
-    font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: .3px;
+    font-size: 33px; font-weight: 800; line-height: 1.1; letter-spacing: .2px;
     background: linear-gradient(100deg, #f5c645 0%, #fff6cc 25%, #f5c645 50%, #b98617 75%, #f5c645 100%);
     background-size: 200% auto;
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -53,13 +53,18 @@
     from { background-position: 200% center; }
     to { background-position: -200% center; }
   }
-  .stars { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-  .star { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
-  .cur { font-size: 92px; font-weight: 900; line-height: 1; letter-spacing: -1px; display: inline-block; transform-origin: left center; }
+  .stars { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+  .star { width: 54px; height: 54px; flex: none; align-self: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .cur { font-size: 84px; font-weight: 900; line-height: 1; letter-spacing: -1px; display: inline-block; transform-origin: left center; }
+  .max { font-size: 30px; font-weight: 700; color: #cfc8b8; letter-spacing: .5px; margin-left: 2px; }
+  .bar { margin-top: 10px; width: 100%; height: 18px; box-sizing: border-box; border: 1.5px solid #7a6a3a; border-radius: 99px; padding: 2px; background: #0d0c09; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #d9a521, #ffe07a); transition: width .4s ease; }
   .wl { display: flex; align-items: center; margin-top: 16px; white-space: nowrap; }
-  .wl b { font-size: 21px; font-weight: 800; color: #f2cf4a; letter-spacing: .5px; }
-  .wl span.num { font-size: 34px; font-weight: 900; margin-left: 8px; line-height: 1; display: inline-block; transform-origin: left center; }
-  .div { width: 3px; height: 30px; background: #8f8f8f; margin: 0 11px; border-radius: 2px; }
+  .wl b { font-size: 22px; font-weight: 800; color: #f2cf4a; letter-spacing: .5px; }
+  .wl span.num { font-size: 36px; font-weight: 900; margin-left: 8px; line-height: 1; display: inline-block; transform-origin: left center; }
+  .div { width: 3px; height: 32px; background: #8f8f8f; margin: 0 13px; border-radius: 2px; }
+  .wrwrap { display: none; align-items: center; }
+  .wrwrap.show { display: flex; }
   .target { display: none; align-items: center; gap: 10px; margin-top: 12px; white-space: nowrap; }
   .target.show { display: flex; }
   .target .t-label { font-size: 12px; font-weight: 800; color: #8f8f8f; letter-spacing: 1.2px; }
@@ -193,13 +198,17 @@
       <div class="stars">
         <svg class="star" id="star" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".5" stop-color="#f6c63e"/><stop offset="1" stop-color="#b07d12"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#sg)" stroke="#7a5408" stroke-width=".8" stroke-linejoin="round"/></svg>
         <div class="cur" id="stars"></div>
+        <div class="max" id="max"></div>
       </div>
+      <div class="bar"><i id="barFill"></i></div>
       <div class="wl">
         <b>WIN</b><span class="num" id="win"></span>
         <div class="div"></div>
         <b>LOSE</b><span class="num" id="lose"></span>
-        <div class="div"></div>
-        <b>WR</b><span class="num" id="wr"></span>
+        <div class="wrwrap" id="wrWrap">
+          <div class="div"></div>
+          <b>WR</b><span class="num" id="wr"></span>
+        </div>
       </div>
       <div class="target" id="targetRow">
         <span class="t-label">TARGET</span>
@@ -318,6 +327,17 @@ function parseTarget(raw) {
     point = STAR_BASE[tier] + (div ? Math.max(0, ds.indexOf(div)) : 0) * SPD[tier];
   }
   return { point, label: tier + (div ? ' ' + div : '') };
+}
+
+const SHOW_WR = new URLSearchParams(location.search).has('wr');
+if (SHOW_WR) $('wrWrap').classList.add('show');
+
+const MYTHIC_MAX = { Mythic: 25, 'Mythical Honor': 50, 'Mythical Glory': 100, 'Mythical Immortal': 1000 };
+function maxStars(c) {
+  const ti = TIERS.indexOf(c.rank);
+  if (ti < 0) return 0;
+  if (ti < 6) return SPD[c.rank] || 5;
+  return MYTHIC_MAX[c.rank] || 1000;
 }
 
 const TARGET = parseTarget(new URLSearchParams(location.search).get('target') || new URLSearchParams(location.search).get('targetStars') || '');
@@ -445,6 +465,11 @@ function render(c) {
     $('stars').textContent = c.stars;
     if (prev) { pop($('stars'), 'bump'); pop($('star'), 'pop'); }
   }
+  const mx = maxStars(c);
+  const maxText = mx ? '/ ' + mx : '';
+  if ($('max').textContent !== maxText) $('max').textContent = maxText;
+  const barPct = mx > 0 ? Math.max(0, Math.min(100, ((Number(c.stars) || 0) / mx) * 100)) : 0;
+  $('barFill').style.width = barPct.toFixed(1) + '%';
   if ($('win').textContent !== String(c.win)) {
     $('win').textContent = c.win;
     if (prev) pop($('win'), 'bump');
