@@ -52,6 +52,20 @@
         <label for="server">Server / Zone ID</label>
         <input id="server" inputmode="numeric" autocomplete="off" placeholder="contoh: 2201">
       </div>
+      <div>
+        <label for="target">Target rank (opsional)</label>
+        <input id="target" list="targetList" autocomplete="off" placeholder="contoh: Mythical Glory">
+        <datalist id="targetList">
+          <option value="Warrior"></option><option value="Elite"></option><option value="Master"></option>
+          <option value="Grandmaster"></option><option value="Epic"></option><option value="Legend"></option>
+          <option value="Mythic"></option><option value="Mythical Honor"></option>
+          <option value="Mythical Glory"></option><option value="Mythical Immortal"></option>
+        </datalist>
+      </div>
+      <div>
+        <label for="targetStars">Target bintang (opsional)</label>
+        <input id="targetStars" autocomplete="off" placeholder="50 = Mythical Glory, +20 = tambah 20★">
+      </div>
     </div>
     <button id="gen" class="btn">Buat Link Overlay</button>
     <div id="err" class="err"></div>
@@ -110,7 +124,10 @@ function generate() {
   $('err').textContent = '';
   if (!id || id.length < 4) { $('err').textContent = 'Role ID belum diisi / tidak valid.'; return; }
   if (!server || server.length < 3) { $('err').textContent = 'Server / Zone ID belum diisi / tidak valid.'; return; }
-  currentLink = location.origin + '/?id=' + id + '&server=' + server;
+  const tRank = $('target').value.trim();
+  const tStars = $('targetStars').value.trim().replace(/\s+/g, '');
+  const target = tStars || tRank;
+  currentLink = location.origin + '/?id=' + id + '&server=' + server + (target ? '&target=' + encodeURIComponent(target) : '');
   $('link').value = currentLink;
   $('openNew').href = currentLink;
   $('out').classList.add('show');
@@ -119,7 +136,7 @@ function generate() {
 }
 
 $('gen').addEventListener('click', generate);
-[$('id'), $('server')].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); }));
+[$('id'), $('server'), $('target'), $('targetStars')].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); }));
 
 $('copy').addEventListener('click', async () => {
   if (!currentLink) return;

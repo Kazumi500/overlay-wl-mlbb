@@ -41,6 +41,10 @@ Buka di browser HP (Wi-Fi sama), lalu "Add to Home screen".
   - `REFRESH_SEC` — cache fetch dalam detik (default 30, minimal 15)
 - Overlay: `https://<nama-project>.vercel.app/` (Browser Source 800×340).
 - Halaman setup (isi Role ID + server → link siap copy untuk OBS / TikTok Live Studio): `https://<nama-project>.vercel.app/setup`.
+- Target rank/bintang (opsional) lewat parameter `target`:
+  - `?target=Mythical Glory` atau `?target=Legend IV` — sisa bintang dihitung dari tangga total (Warrior III 0★ = 0, Legend I 5★ = 112, lalu bintang Mythic).
+  - `?target=50` — target bintang Mythic (25 = Mythical Honor, 50 = Mythical Glory, 100 = Mythical Immortal).
+  - `?target=+20` — target 20★ dari posisi saat overlay dibuka.
 - Untuk akun lain (siapa saja): `https://<nama-project>.vercel.app/?id=<RoleID>&server=<ZoneID>` — contoh `/?id=8961254&server=2201`, juga menerima `?id=8961254 (2201)` atau `?id=8961254?server=2201`. Tanpa parameter = akun owner dari env.
 - API publik hanya `GET /api/data`: rank, divisi, bintang/poin, WIN, LOSE, WR, `updatedAt`. Role ID/zone tidak pernah dikirim ke browser.
 - File lokal (`tracker.json`, `data.json`, `server.js`, `control.html`) dikecualikan lewat `.vercelignore`.
